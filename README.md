@@ -1,5 +1,16 @@
 # MCP-SQLServer
 
+[![NuGet](https://img.shields.io/nuget/v/McpSqlServer?logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/McpSqlServer)
+[![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/8.0)
+[![C#](https://img.shields.io/badge/C%23-12-239120?logo=csharp&logoColor=white)](https://learn.microsoft.com/dotnet/csharp/)
+[![MCP](https://img.shields.io/badge/MCP-1.4-111111)](https://modelcontextprotocol.io)
+[![License](https://img.shields.io/github/license/SouzaMatheus-dev/mcp-sqlserver?color=blue)](https://github.com/SouzaMatheus-dev/mcp-sqlserver/blob/main/LICENSE)
+
+![SQL Server](https://img.shields.io/badge/SQL%20Server-leitura-CC2927?logo=microsoftsqlserver&logoColor=white)
+![Windows](https://img.shields.io/badge/Auth-Windows-0078D4?logo=windows&logoColor=white)
+![Somente leitura](https://img.shields.io/badge/modo-somente%20leitura-44403c)
+![SqlClient](https://img.shields.io/badge/driver-SqlClient-512BD4?logo=dotnet&logoColor=white)
+
 Servidor MCP corporativo para **SQL Server** com **autenticação integrada do Windows**
 e **modo somente leitura** por padrão.
 
