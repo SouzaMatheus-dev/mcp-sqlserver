@@ -88,7 +88,7 @@ executar_consulta(sql="SELECT TOP 10 * FROM dbo.Pedidos", database="Financeiro")
 | Ferramenta | Descrição |
 |---|---|
 | `usuario_conectado` | Login Windows, banco atual e modo MCP |
-| `listar_bancos` | Bancos visíveis no servidor |
+| `listar_bancos` | Bancos visíveis no servidor. Lista truncada informa o limite |
 | `listar_tabelas` | Tabelas base |
 | `listar_views` | Views |
 | `listar_procedures` | Procedures e functions (metadados) |
@@ -101,7 +101,8 @@ executar_consulta(sql="SELECT TOP 10 * FROM dbo.Pedidos", database="Financeiro")
 | `descrever_tabela` | Colunas, tipos, PK |
 | `descrever_view` | Colunas de view |
 | `descrever_procedure` | Parâmetros de procedure/function |
-| `obter_definicao_sql` | Script SQL do objeto |
+| `diagnosticar_objeto` | Existência, definição, dependências e índices numa chamada |
+| `obter_definicao_sql` | Script SQL do objeto. Avisa se a definição vier nula ou o objeto não existir |
 | `obter_documentacao_objeto` | MS_Description (objeto e colunas) |
 
 ### Relacionamentos e impacto
