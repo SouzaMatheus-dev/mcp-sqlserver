@@ -114,6 +114,7 @@ Arquivos JSON de referência em [`docs/examples/`](docs/examples/):
 | `descrever_tabela` | Colunas de tabela |
 | `descrever_view` | Colunas de view |
 | `descrever_procedure` | Parâmetros de procedure |
+| `diagnosticar_objeto` | Existência, definição, dependências e índices numa chamada |
 | `obter_definicao_sql` | Script SQL do objeto |
 | `consultar_view` | `SELECT TOP` seguro em view |
 | `executar_consulta` | `SELECT`/`WITH` validado |

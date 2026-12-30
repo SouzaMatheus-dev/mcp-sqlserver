@@ -22,9 +22,12 @@ public sealed class SqlTools(McpConfig config, SqlExecutor executor)
     [McpServerTool, Description("Lista bancos de dados visíveis para o usuário de rede conectado.")]
     public string ListarBancos()
     {
-        return executor.Execute(
+        var result = executor.Execute(
             "SELECT name, state_desc, recovery_model_desc FROM sys.databases ORDER BY name",
             database: "master");
+        return result.Contains("truncado", StringComparison.OrdinalIgnoreCase)
+            ? result
+            : result;
     }
 
     [McpServerTool, Description("Lista apenas tabelas base (não inclui views).")]
@@ -132,11 +135,14 @@ public sealed class SqlTools(McpConfig config, SqlExecutor executor)
             WHERE c.TABLE_NAME = @view AND c.TABLE_SCHEMA = @schema
             ORDER BY c.ORDINAL_POSITION
             """;
-        return executor.Execute(
+        var result = executor.Execute(
             sql,
             string.IsNullOrWhiteSpace(database) ? null : database,
             new SqlParameter("@view", view),
             new SqlParameter("@schema", schema));
+        return result.Contains("(0 linha", StringComparison.Ordinal)
+            ? $"Objeto não encontrado: view [{schema}].[{view}]."
+            : result;
     }
 
     [McpServerTool, Description("Mostra parâmetros, tipos e direção de uma procedure ou function.")]
@@ -157,11 +163,39 @@ public sealed class SqlTools(McpConfig config, SqlExecutor executor)
               AND o.type IN ('P', 'PC', 'FN', 'IF', 'TF')
             ORDER BY p.parameter_id
             """;
-        return executor.Execute(
+        var result = executor.Execute(
             sql,
             string.IsNullOrWhiteSpace(database) ? null : database,
             new SqlParameter("@procedure", procedure),
             new SqlParameter("@schema", schema));
+        return result.Contains("(0 linha", StringComparison.Ordinal)
+            ? $"Objeto não encontrado: procedure/function [{schema}].[{procedure}]."
+            : result;
+    }
+
+    [McpServerTool, Description("Uma chamada: existência, definição, dependências e índices do objeto. Use antes de descrever e listar em separado.")]
+    public string DiagnosticarObjeto(string objeto, string database = "", string schema = "dbo")
+    {
+        if (!IsSafeIdentifier(schema) || !IsSafeIdentifier(objeto))
+        {
+            return "Bloqueado: schema e objeto devem conter apenas letras, números e underscore.";
+        }
+
+        var definicao = ObterDefinicaoSql(objeto, database, schema);
+        var tabela = DescreverTabela(objeto, database, schema);
+        var deps = ListarDependencias(objeto, database, schema);
+        var indices = ListarIndices(database, schema, objeto);
+        var existe = !definicao.Contains("não encontrado", StringComparison.OrdinalIgnoreCase) ||
+                     !tabela.Contains("(0 linha", StringComparison.Ordinal);
+        return
+            "tool=diagnosticar_objeto" + Environment.NewLine +
+            "verdict=" + (existe ? "FOUND" : "NOT_FOUND") + Environment.NewLine +
+            "objeto=[" + schema + "].[" + objeto + "]" + Environment.NewLine +
+            "next=" + (existe ? "aprofundar só a seção necessária" : "buscar_objeto pelo nome") + Environment.NewLine +
+            Environment.NewLine + "=== definicao ===" + Environment.NewLine + definicao + Environment.NewLine +
+            Environment.NewLine + "=== tabela ===" + Environment.NewLine + tabela + Environment.NewLine +
+            Environment.NewLine + "=== dependencias ===" + Environment.NewLine + deps + Environment.NewLine +
+            Environment.NewLine + "=== indices ===" + Environment.NewLine + indices;
     }
 
     [McpServerTool, Description("Retorna o script SQL de uma view, procedure ou function.")]
@@ -190,7 +224,19 @@ public sealed class SqlTools(McpConfig config, SqlExecutor executor)
             parameters.Add(new SqlParameter("@tipo", tipo.ToUpperInvariant()));
         }
         sql += " ORDER BY o.type_desc";
-        return executor.Execute(sql, string.IsNullOrWhiteSpace(database) ? null : database, parameters.ToArray());
+        var result = executor.Execute(sql, string.IsNullOrWhiteSpace(database) ? null : database, parameters.ToArray());
+        if (result.Contains("(0 linha", StringComparison.Ordinal))
+        {
+            return $"Objeto não encontrado: [{schema}].[{objeto}].";
+        }
+
+        if (result.Contains("NULL", StringComparison.Ordinal) && result.Contains("definicao_sql", StringComparison.OrdinalIgnoreCase))
+        {
+            return result + Environment.NewLine +
+                   "Aviso: definição indisponível (objeto de sistema, criptografado ou sem módulo SQL visível).";
+        }
+
+        return result;
     }
 
     [McpServerTool, Description("Consulta uma view com SELECT TOP (somente leitura).")]
@@ -875,8 +921,20 @@ public sealed class SqlTools(McpConfig config, SqlExecutor executor)
             return error;
         }
 
-        var plan = executor.ExecuteShowPlan(sql, string.IsNullOrWhiteSpace(database) ? null : database);
-        return ShowPlanParser.ExtractMissingIndexSuggestions(plan);
+        try
+        {
+            var plan = executor.ExecuteShowPlan(sql, string.IsNullOrWhiteSpace(database) ? null : database);
+            if (plan.StartsWith("Erro", StringComparison.OrdinalIgnoreCase))
+            {
+                return plan;
+            }
+
+            return ShowPlanParser.ExtractMissingIndexSuggestions(plan);
+        }
+        catch (Exception ex)
+        {
+            return "Erro ao extrair sugestões do plano: " + ex.Message;
+        }
     }
 
     [McpServerTool, Description("Lista consultas com maior tempo médio (DMVs). Requer MSSQL_ENABLE_PERFORMANCE_DMVS=true.")]

@@ -24,6 +24,10 @@ public sealed class SqlExecutor(McpConfig config)
         {
             return SqlErrorFormatter.Format(ex);
         }
+        catch (Exception ex)
+        {
+            return "Erro ao executar a consulta: " + ex.Message;
+        }
     }
 
     public string ExecuteShowPlan(string sql, string? database = null)
@@ -78,6 +82,10 @@ public sealed class SqlExecutor(McpConfig config)
         catch (SqlException ex)
         {
             return SqlErrorFormatter.Format(ex);
+        }
+        catch (Exception ex)
+        {
+            return "Erro ao estimar o plano: " + ex.Message;
         }
     }
 
@@ -160,7 +168,7 @@ internal static class ResultFormatter
         var truncated = reader.Read();
         if (truncated)
         {
-            output.AppendLine($"... resultado truncado em {maxRows} linhas ...");
+            output.AppendLine($"... resultado truncado: exibidas {count} linhas (limite {maxRows}). Refine com filtro, schema ou TOP menor.");
         }
 
         output.AppendLine($"({count} linha(s) exibida(s))");
